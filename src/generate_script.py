@@ -23,6 +23,9 @@ MIN_NARRATION_WORDS = 120
 MAX_NARRATION_WORDS = 135
 MAX_SPOKEN_SECONDS = 55
 
+# Hashtags to append for all uploads
+VIRAL_HASHTAGS = ["#viral", "#viralshorts", "#trending", "#trendingshorts", "#shortsfeed", "#fyp"]
+
 
 def _language_instruction(language: str) -> str:
     if language == DEFAULT_LANGUAGE:
@@ -192,7 +195,10 @@ def _format_description(description: str, primary_keyword: str) -> str:
             joined = re.sub(re.escape(kw), "", joined, count=count - 3, flags=re.IGNORECASE).strip()
             chosen = [s.strip() for s in re.split(r"(?<=[.!?])\s+", joined) if s.strip()][:3]
 
-    return f"{SHORTS_TAG}\n" + " ".join(chosen)
+    # Append viral hashtags to description
+    desc = f"{SHORTS_TAG}\n" + " ".join(chosen)
+    hashtag_line = " ".join(VIRAL_HASHTAGS)
+    return f"{desc}\n\n{hashtag_line}"
 
 
 def _load_previous_uploads() -> list[dict]:
@@ -259,6 +265,16 @@ def ensure_unique_metadata(
 
     new_description = description.replace(SHORTS_TAG, "", 1).strip()
     new_description = f"{SHORTS_TAG}\nUpdated {stamp}: " + new_description
+    # Append viral hashtags
+    hashtag_line = " ".join(VIRAL_HASHTAGS)
+    new_description = f"{new_description}\n\n{hashtag_line}"
+
+    # Add viral hashtags to tags
+    existing_tags = {t.lower().strip() for t in tags}
+    for h in VIRAL_HASHTAGS:
+        if h.lower().strip() not in existing_tags:
+            tags.append(h)
+            existing_tags.add(h.lower().strip())
 
     return {
         "title": new_title,
@@ -290,6 +306,12 @@ def _normalize_package(
     tags = [str(t).strip() for t in tags if str(t).strip()]
     if is_shorts and "shorts" not in {t.lower() for t in tags}:
         tags = ["shorts", *tags]
+    # Add viral hashtags to tags
+    existing = {t.lower().strip() for t in tags}
+    for h in VIRAL_HASHTAGS:
+        if h.lower().strip() not in existing:
+            tags.append(h)
+            existing.add(h.lower().strip())
     visual = package.get("visual_keywords") or []
     if isinstance(visual, str):
         visual = [visual]
