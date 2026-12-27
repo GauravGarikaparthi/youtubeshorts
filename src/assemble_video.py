@@ -465,6 +465,7 @@ def assemble_video(
     narration: str | None = None,
     music_path: str | None = None,
     template_config: TemplateConfig | None = None,
+    overlay_image: str | None = None,
 ):
     """
     High-retention Shorts assembler driven by a TemplateConfig:
@@ -549,16 +550,24 @@ def assemble_video(
     if config.eq:
         vf_parts.append(config.eq)  # grade the PICTURE; captions burn on after
 
-    if os.path.isfile(FONT_PATH) and _has_ffmpeg_filter("drawtext"):
-        title_file = _write_caption_file(title_text, os.path.join(work_dir, "title.txt"))
-        vf_parts.append(
-            f"drawtext=fontfile='{_escape_ffmpeg_path(FONT_PATH)}':"
-            f"textfile='{_escape_ffmpeg_path(title_file)}':"
-            "fontcolor=white:fontsize={}:"
-            "borderw=6:bordercolor=black@0.95:"
-            "x=(w-text_w)/2:y=h*0.12:"
-            "enable='between(t,0,3)'".format(TITLE_FONT_SIZE)
-        )
+    # Circular thumbnail overlay at top-left for first 5 seconds (title no longer burned).
+    if overlay_image and os.path.isfile(overlay_image):
+        try:
+            from PIL import Image, ImageDraw
+            img = Image.open(overlay_image).convert("RGBA")
+            size = 120
+            img = img.resize((size, size))
+            mask = Image.new("L", (size, size), 0)
+            ImageDraw.Draw(mask).ellipse((0, 0, size, size), fill=255)
+            img.putalpha(mask)
+            circ_path = os.path.join(work_dir, "overlay_circle.png")
+            img.save(circ_path)
+            vf_parts.append(
+                f"movie='{_escape_ffmpeg_path(circ_path)}',scale=120:120[ov];"
+                f"[in][ov]overlay=20:20:enable='between(t,0,5)'"
+            )
+        except Exception:
+            pass
 
     if narration:
         chunks = _chunk_narration_for_captions(narration)
