@@ -175,6 +175,7 @@ def run():
         clip_paths, voiceover_path, package["title"], video_path,
         work_dir=WORK_DIR, vertical=is_shorts, narration=package["narration"],
         music_path=music_path, template_config=template_config,
+        overlay_image=os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "thumbnail.png"),
     )
     validate_video_content(video_path)
     thumbnail_path = os.path.join(OUTPUT_DIR, "thumbnail.jpg")
